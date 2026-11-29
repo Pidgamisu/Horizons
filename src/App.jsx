@@ -635,24 +635,6 @@ export default function App() {
         />
       )}
 
-      {/* How-to-play (rules) — top-left help button */}
-      <button
-        onClick={() => setShowRules(true)}
-        title="How to play"
-        style={{
-          position: 'absolute', zIndex: 200,
-          ...(narrow ? { top: 10, right: 8 } : { bottom: 20, right: 16 }),
-          width: 34, height: 34, borderRadius: '50%',
-          border: '1px solid rgba(255,255,255,0.12)',
-          background: 'rgba(255,0,153,0.18)', color: '#fff',
-          fontSize: 16, fontWeight: 800, cursor: 'pointer',
-          pointerEvents: 'all',
-        }}
-      >
-        ?
-      </button>
-
-
       {showRules && <RulesOverlay onClose={() => setShowRules(false)} />}
 
       {!isTutorial && connection !== 'live' && <ConnectionBanner status={connection} />}
