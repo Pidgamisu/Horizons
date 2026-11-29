@@ -14,6 +14,11 @@ style.textContent = `
     0%, 100% { opacity: 1; }
     50% { opacity: 0.5; }
   }
+  /* The hover zoom (CardTooltip) growing out of the card it belongs to. */
+  @keyframes horizons-card-zoom {
+    from { opacity: 0; transform: scale(0.86); }
+    to   { opacity: 1; transform: scale(1); }
+  }
   * { box-sizing: border-box; }
   ::-webkit-scrollbar { width: 4px; }
   ::-webkit-scrollbar-track { background: transparent; }

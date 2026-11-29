@@ -193,6 +193,68 @@ function GameCanvas({ gameState, myPlayerId, selectedCard, onCardClick, onHorizo
     }
   }, [editor, onCardClick, onHorizonCardClick, onZoneClick])
 
+  // Hovering a card zooms it. Cards are 120x168 board units and the camera
+  // shrinks the whole board to fit, so a card in place is far too small to
+  // read — resting the mouse on one blows it up beside itself (CardTooltip).
+  useEffect(() => {
+    if (!editor || !onCardHover) return
+    const container = editor.getContainer()
+
+    // What the zoom is currently showing, as card + where that card sits on
+    // screen, so a camera move re-anchors it instead of leaving it adrift.
+    let shown = null
+    const clear = () => { if (shown !== null) { shown = null; onCardHover(null) } }
+
+    const onPointerMove = (e) => {
+      // Touch and pen have no hover: a finger "moving" over the board is a pan,
+      // and the zoom would sit under the finger for the rest of the gesture.
+      if (e.pointerType !== 'mouse') return
+      // A button held down is a drag of the board, not a hover.
+      if (e.buttons !== 0) { clear(); return }
+
+      const point = editor.screenToPage({ x: e.clientX, y: e.clientY })
+      const shape = editor.getShapeAtPoint(point, {
+        hitInside: true,
+        hitLocked: true,
+        // Only cards the player is allowed to see: the deck and the opponent's
+        // hand are face-down, and zooming those would hand over the game.
+        filter: (s) => s.type === 'horizons-card' && !!s.props.cardId && s.props.faceUp,
+      })
+      if (!shape) { clear(); return }
+
+      const bounds = editor.getShapePageBounds(shape)
+      if (!bounds) { clear(); return }
+      const tl = editor.pageToScreen({ x: bounds.minX, y: bounds.minY })
+      const br = editor.pageToScreen({ x: bounds.maxX, y: bounds.maxY })
+      const rect = {
+        x: Math.round(tl.x), y: Math.round(tl.y),
+        w: Math.round(br.x - tl.x), h: Math.round(br.y - tl.y),
+      }
+
+      // Re-render only when something actually moved — a mouse crossing a card
+      // fires this dozens of times for one unchanged zoom.
+      if (shown && shown.cardId === shape.props.cardId &&
+          shown.rect.x === rect.x && shown.rect.y === rect.y &&
+          shown.rect.w === rect.w && shown.rect.h === rect.h) return
+
+      shown = { cardId: shape.props.cardId, rect }
+      onCardHover(shown.cardId, rect)
+    }
+
+    // Leaving the canvas (onto the HUD, the action bar, another window) and
+    // clicking both end the hover; a wheel zoom moves the card out from under
+    // the anchored panel, and no pointermove follows to correct it.
+    container.addEventListener('pointermove', onPointerMove)
+    container.addEventListener('pointerleave', clear)
+    container.addEventListener('pointerdown', clear)
+    container.addEventListener('wheel', clear, { passive: true })
+    return () => {
+      container.removeEventListener('pointermove', onPointerMove)
+      container.removeEventListener('pointerleave', clear)
+      container.removeEventListener('pointerdown', clear)
+      container.removeEventListener('wheel', clear)
+    }
+  }, [editor, onCardHover])
 
   return null
 }
@@ -340,8 +402,10 @@ export default function App() {
     setSelectedCard(null)
   }, [client, myPlayerId])
 
-  const handleCardHover = useCallback((cardId, point) => {
-    setHoveredCard(cardId ? { cardId, point } : null)
+  // `rect` is where the hovered card sits on screen, so the zoom can be placed
+  // beside the card itself rather than chasing the cursor.
+  const handleCardHover = useCallback((cardId, rect) => {
+    setHoveredCard(cardId ? { cardId, rect } : null)
   }, [])
 
 
@@ -511,8 +575,12 @@ export default function App() {
         />
       )}
 
-      {hoveredCard && (
-        <CardTooltip cardId={hoveredCard.cardId} point={hoveredCard.point} />
+      {/* The zoom is anchored to a card on the board, so it has nothing to say
+          once something is covering the board — and the mouse sitting still
+          over a card while a prompt opens produces no event to clear it. */}
+      {hoveredCard && screen === 'game' && !viewingZone && !revealedHand &&
+       !showRules && !myChoicePending && (
+        <CardTooltip cardId={hoveredCard.cardId} rect={hoveredCard.rect} />
       )}
 
       {viewingZone === 'dusk' && (

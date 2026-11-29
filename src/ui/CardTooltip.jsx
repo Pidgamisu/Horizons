@@ -1,49 +1,79 @@
 import { useEffect, useState } from 'react'
 import { cardImageSrc } from '../data/cardImages.js'
 
-const TOOLTIP_W = 180
-const TOOLTIP_H = 252
+const ASPECT = 120 / 168   // the card shape's own proportions
+const GAP = 18             // breathing room between the card and its zoom
+const MARGIN = 12          // keep the zoom off the window edges
 
-export function CardTooltip({ cardId, point }) {
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi)
+
+/**
+ * The zoomed card shown while the mouse rests on one. Cards are drawn on the
+ * board at 120x168 units and the camera usually shrinks them further, so the
+ * art and text are unreadable in place — hovering blows one up beside itself.
+ *
+ * `rect` is the hovered card's rectangle in screen pixels (see App.jsx), so the
+ * zoom is anchored to the card rather than to the cursor: the panel then holds
+ * still while the mouse moves around inside the card, instead of trailing it.
+ */
+export function CardTooltip({ cardId, rect }) {
   const [visible, setVisible] = useState(false)
 
-  // Small delay before showing — prevents flicker while moving
+  // Short delay before showing — sweeping the mouse across the board shouldn't
+  // flash a zoom of every card on the way.
   useEffect(() => {
     setVisible(false)
     if (!cardId) return
-    const t = setTimeout(() => setVisible(true), 120)
+    const t = setTimeout(() => setVisible(true), 110)
     return () => clearTimeout(t)
   }, [cardId])
 
-  if (!cardId || !point || !visible) return null
+  if (!cardId || !rect || !visible) return null
 
-  // Position tooltip near cursor but keep it on screen
   const vw = window.innerWidth
   const vh = window.innerHeight
-  let x = point.x + 20
-  let y = point.y - TOOLTIP_H / 2
 
-  if (x + TOOLTIP_W > vw - 16) x = point.x - TOOLTIP_W - 20
-  if (y < 8) y = 8
-  if (y + TOOLTIP_H > vh - 8) y = vh - TOOLTIP_H - 8
+  // Big enough to read, but never taller than the window: roughly half the
+  // height on a laptop, and it shrinks rather than overflowing on a short one.
+  const h = Math.round(Math.min(clamp(vh * 0.58, 260, 560), vh - MARGIN * 2))
+  const w = Math.round(h * ASPECT)
+
+  // Beside the card on whichever side has room; centred over it as a last
+  // resort (a card in the middle of a narrow window).
+  const roomRight = vw - (rect.x + rect.w) - GAP - MARGIN
+  const roomLeft = rect.x - GAP - MARGIN
+  let x
+  let origin
+  if (roomRight >= w) {
+    x = rect.x + rect.w + GAP
+    origin = 'left center'
+  } else if (roomLeft >= w) {
+    x = rect.x - GAP - w
+    origin = 'right center'
+  } else {
+    x = clamp(rect.x + rect.w / 2 - w / 2, MARGIN, vw - w - MARGIN)
+    origin = 'center center'
+  }
+  const y = clamp(rect.y + rect.h / 2 - h / 2, MARGIN, vh - h - MARGIN)
 
   return (
     <div style={{
       position: 'absolute',
       left: x,
       top: y,
-      width: TOOLTIP_W,
-      height: TOOLTIP_H,
-      borderRadius: 10,
+      width: w,
+      height: h,
+      borderRadius: 12,
       overflow: 'hidden',
-      border: '1px solid rgba(255,255,255,0.15)',
-      boxShadow: '0 12px 40px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,0,153,0.15)',
+      // Matches the card shape's own backing, so art with any transparency in
+      // it doesn't show the board through the zoom.
+      background: '#12122a',
+      border: '1px solid rgba(255,255,255,0.18)',
+      boxShadow: '0 18px 60px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,0,153,0.18)',
       zIndex: 350,
       pointerEvents: 'none',
-      opacity: visible ? 1 : 0,
-      transform: visible ? 'scale(1)' : 'scale(0.92)',
-      transition: 'opacity 0.12s, transform 0.12s',
-      transformOrigin: point.x > vw / 2 ? 'right center' : 'left center',
+      animation: 'horizons-card-zoom 0.12s ease-out',
+      transformOrigin: origin,
     }}>
       <img
         src={cardImageSrc(cardId)}
