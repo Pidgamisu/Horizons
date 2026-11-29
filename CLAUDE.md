@@ -45,7 +45,7 @@ src/
 
 tests/                  ← Engine + server tests (node:test style: describe/test globals)
 public/cards/           ← Card art 00.png–89.png, plus back.png
-public/rules/           ← The six rulebook pages shown by src/ui/Rules.jsx
+public/rules/           ← The six rulebook pages (unused — the in-game rules overlay was removed)
 index.html              ← Vite HTML entry
 vite.config.js          ← Vite + React plugin, dev server on port 5173
 .env                    ← VITE_SERVER_URL (client → server websocket URL)

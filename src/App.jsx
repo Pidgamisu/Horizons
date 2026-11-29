@@ -16,7 +16,6 @@ import { ZoneViewer } from './ui/ZoneViewer.jsx'
 
 // Face-up piles whose full contents are readable at any time (rulebook p5).
 const PILE_ZONES = new Set(['dusk', 'zenith', 'zenith-opp'])
-import { RulesOverlay } from './ui/Rules.jsx'
 import { CoachOverlay } from './ui/CoachOverlay.jsx'
 import { useIsNarrow } from './ui/useIsNarrow.js'
 import { cardName } from './data/cardImages.js'
@@ -269,7 +268,6 @@ export default function App() {
   const [hoveredCard, setHoveredCard] = useState(null)
   const [viewingZone, setViewingZone] = useState(null)
   const [revealedHand, setRevealedHand] = useState(null)
-  const [showRules, setShowRules] = useState(false)
   // The client the UI is driving: the networked singleton, or a scripted
   // TutorialClient. Both share the same surface + emitted events.
   const [client, setActiveClient] = useState(gameClient)
@@ -579,7 +577,7 @@ export default function App() {
           once something is covering the board — and the mouse sitting still
           over a card while a prompt opens produces no event to clear it. */}
       {hoveredCard && screen === 'game' && !viewingZone && !revealedHand &&
-       !showRules && !myChoicePending && (
+       !myChoicePending && (
         <CardTooltip cardId={hoveredCard.cardId} rect={hoveredCard.rect} />
       )}
 
@@ -634,8 +632,6 @@ export default function App() {
           }}
         />
       )}
-
-      {showRules && <RulesOverlay onClose={() => setShowRules(false)} />}
 
       {!isTutorial && connection !== 'live' && <ConnectionBanner status={connection} />}
 
