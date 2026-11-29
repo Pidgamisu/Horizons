@@ -23,6 +23,7 @@ const POINT_B = '04';  // Inquire        — draw a card
 const ACTION = '45';   // Bounce Back    — return a point on the horizon
 const ACTION_B = '46'; // Regret         — put a card on top of the deck
 const LOCK_POINT = '00'; // Pretty Privilege — opponents cannot play cards
+const COUNTER = '76';  // Reimburse      — put a card on the horizon into the dusk
 
 function freshGame() {
   const state = createGameState();
@@ -503,6 +504,44 @@ describe('Priority', () => {
     playCard(state, 'p1', POINT);
     expect(isLivePriorityWindow(state, 'p2')).toBe(true);
     expect(isLivePriorityWindow(state, 'p1')).toBe(false);
+  });
+
+  test('a responder left on an empty horizon passes priority back, it does not end the turn player\'s turn', () => {
+    const { state } = freshGame();
+    giveCard(state, 'p1', POINT);
+    giveCard(state, 'p2', COUNTER);
+    setEnergy(state, 'p1', 20);
+    setEnergy(state, 'p2', 20);
+
+    playCard(state, 'p1', POINT);   // p1's point goes on the horizon
+    playCard(state, 'p2', COUNTER); // p2 responds with Reimburse (76)
+    passPriority(state, 'p1');      // p1 has no answer, so the counter rises
+
+    // The counter asks p2 which card on the horizon to dusk.
+    advancePendingChoices(state);
+    expect(state.pendingChoice.type).toBe('duskFromHorizon');
+    expect(resolveChoice(state, 'p2', { horizonIndex: 0 }).error).toBe(null);
+    state.pendingChoice = null;
+
+    // p2 is now holding priority over an empty horizon on p1's turn — a dead
+    // window the server auto-passes. That pass must NOT end p1's turn.
+    expect(state.zones.horizon).toHaveLength(0);
+    expect(state.activePlayer).toBe('p2');
+    expect(isLivePriorityWindow(state, 'p2')).toBe(false);
+
+    const events = passPriority(state, 'p2');
+    expect(eventTypes(events)).toEqual(['PRIORITY_RETURNED']);
+    expect(state.turn).toBe('p1');
+    expect(state.turnNumber).toBe(1);
+    expect(state.activePlayer).toBe('p1');
+    expect(isLivePriorityWindow(state, 'p1')).toBe(true);
+  });
+
+  test('the turn player passing on an empty horizon still ends the turn', () => {
+    const { state } = freshGame();
+    const events = passPriority(state, 'p1');
+    expect(eventTypes(events)).toContain('TURN_ENDED');
+    expect(state.turn).toBe('p2');
   });
 });
 

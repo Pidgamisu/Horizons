@@ -150,11 +150,24 @@ export function passPriority(state, playerId) {
   if (state.phase !== 'active') return [{ type: 'ERROR', code: 'GAME_NOT_ACTIVE' }];
   if (state.activePlayer !== playerId) return [{ type: 'ERROR', code: 'NOT_YOUR_PRIORITY' }];
 
-  // Empty horizon: the only player who can hold priority here is the turn
-  // player in their main phase, and there is nothing to pass to — an action
-  // needs a card to respond to and a point needs your own turn. So a pass with
-  // an empty horizon is how you end your turn.
-  if (state.zones.horizon.length === 0) return endTurn(state);
+  // Empty horizon: there is nothing to pass to — an action needs a card to
+  // respond to and a point needs your own turn — so a pass here is how the turn
+  // player ends their turn.
+  //
+  // The turn player is not the only one who can be left holding priority over an
+  // empty horizon, though. Priority goes to the opponent of the top card's
+  // controller, and the card below it can then leave the horizon without ever
+  // rising: a counter (Reimburse 76, By Any Means 67, …) dusking it, or Pay No
+  // Mind (47) / Purity (44) dusking themselves. The responder is then sitting on
+  // an empty horizon during someone else's turn. That is not their turn to end —
+  // priority goes back to the turn player, who still has the rest of their turn.
+  if (state.zones.horizon.length === 0) {
+    if (playerId !== state.turn) {
+      state.activePlayer = state.turn;
+      return [{ type: 'PRIORITY_RETURNED', to: state.turn }];
+    }
+    return endTurn(state);
+  }
 
   // Rulebook p4: only the opponent of the top card's controller may respond to
   // it, so their pass alone makes it rise — the controller never passes their
