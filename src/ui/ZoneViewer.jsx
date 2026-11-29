@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { cardImageSrc } from '../data/cardImages.js'
+import { CardTooltip } from './CardTooltip.jsx'
 
 const CARD_W = 110
 const CARD_H = 154
@@ -6,6 +8,18 @@ const CARD_H = 154
 // Modal overlay that shows every card in a zone (e.g. the dusk pile), since
 // the canvas only renders the top of the pile. Cards are passed top-first.
 export function ZoneViewer({ title, cardIds, onClose, badgeTop = true, onPlayCard = null }) {
+  // Grid cards are 110x154 — the art reads, the text doesn't — so hovering one
+  // zooms it, the same way hovering a card on the board does.
+  const [hovered, setHovered] = useState(null)
+
+  const hoverCard = (cardId, key) => (e) => {
+    // Touch has no hover: a tap would leave the zoom stuck over the grid.
+    if (e.pointerType !== 'mouse') return
+    const r = e.currentTarget.getBoundingClientRect()
+    setHovered({ key, cardId, rect: { x: r.left, y: r.top, w: r.width, h: r.height } })
+  }
+  const unhoverCard = (key) => () => setHovered(h => (h?.key === key ? null : h))
+
   return (
     <div
       onClick={onClose}
@@ -52,7 +66,11 @@ export function ZoneViewer({ title, cardIds, onClose, badgeTop = true, onPlayCar
             Empty
           </div>
         ) : (
-          <div style={{
+          <div
+            // Scrolling slides the cards out from under a zoom anchored to one
+            // of them, and no pointer event follows to correct it.
+            onScroll={() => setHovered(null)}
+            style={{
             display: 'flex',
             flexWrap: 'wrap',
             gap: 10,
@@ -62,6 +80,8 @@ export function ZoneViewer({ title, cardIds, onClose, badgeTop = true, onPlayCar
             {cardIds.map((cardId, i) => (
               <div
                 key={`${cardId}-${i}`}
+                onPointerEnter={hoverCard(cardId, `${cardId}-${i}`)}
+                onPointerLeave={unhoverCard(`${cardId}-${i}`)}
                 style={{
                   width: CARD_W,
                   height: CARD_H,
@@ -105,6 +125,11 @@ export function ZoneViewer({ title, cardIds, onClose, badgeTop = true, onPlayCar
           </div>
         )}
       </div>
+
+      {/* Outside the panel, so the scrolling grid can't clip it. The overlay
+          fills the window from its top-left corner, so the card's own
+          client-space rectangle places the zoom without conversion. */}
+      {hovered && <CardTooltip cardId={hovered.cardId} rect={hovered.rect} />}
     </div>
   )
 }
