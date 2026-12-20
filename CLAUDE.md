@@ -26,6 +26,8 @@ src/
                           passPriority, riseTopOfHorizon, checkSunset, endTurn, energizeCard)
     validation.js       ← Play-legality checks (validatePlay)
     choices.js          ← Resolving player choices (dusk N, pick target, etc.) (resolveChoice)
+    session.js          ← Glue around one action, shared by server.js and the in-browser practice
+                          game: applyAction, choice surfacing, dead-priority skip, projectState
   effects/
     executor.js         ← Effect execution engine (executeEffects, executeOnPlayEffects)
   data/
@@ -36,12 +38,16 @@ src/
   App.jsx               ← Root component; wires tldraw canvas + UI + game client together
   game/
     client.js           ← WebSocket game client (talks to server.js)
+    tutorialClient.js   ← Scripted 3-lesson tutorial (same surface as client.js, no engine)
+    practiceClient.js   ← Practice game vs the bot, running the real engine in the browser
+    bot.js              ← The practice bot: decideBotAction / botChoiceAnswers (pure)
     BoardManager.js     ← Maps server game state → tldraw shapes on the canvas
   shapes/
     CardShapeUtil.jsx   ← Custom tldraw shape for cards
     ZoneShapeUtil.jsx   ← Custom tldraw shape for zones
   ui/                   ← React HUD overlay (HUD, ActionBar, ChoicePrompt, CardTooltip,
-                          GameOver, Lobby, Toast)
+                          GameOver, Lobby, Toast, CoachOverlay for the tutorial,
+                          PracticeCoach for practice hints)
 
 tests/                  ← Engine + server tests (node:test style: describe/test globals)
 public/cards/           ← Card art 00.png–89.png, plus back.png
@@ -71,7 +77,7 @@ npm run build
 # Game server (WebSocket) → ws://localhost:8080
 node src/index.js          # override port with: PORT=9000 node src/index.js
 
-# Tests (Node's built-in runner) — 135 tests, all passing
+# Tests (Node's built-in runner) — 139 tests, all passing (includes bot-vs-bot games)
 npm test
 
 # Every card executes through the engine — expect 90/90, 0 issues

@@ -153,6 +153,8 @@ export class BoardManager {
     if (!state || state.phase === 'waiting') return
     this.myPlayerId = myPlayerId
     this._lastSync = { state, myPlayerId }
+    // The tutorial's coach can point at zones and cards; they glow on the board.
+    this._coachCards = new Set(state.coach?.cards ?? [])
     // The constructor may have run before the container had a size, so settle
     // the layout here too rather than trusting the initial guess.
     this.applyLayoutMode()
@@ -198,7 +200,7 @@ export class BoardManager {
         { length: state.players?.[opp]?.handSize ?? 0 }, (_, i) => sid(`oppcard-${i}`)))
       // Keep the selected card on top across a sync too, not just on selection.
       if (this.selectedCardId) {
-        const chosen = sid()
+        const chosen = sid(`card-${this.selectedCardId}`)
         if (this.editor.getShape(chosen)) this.editor.bringToFront([chosen])
       }
       this._restackHorizon(horizonIds)
@@ -208,6 +210,7 @@ export class BoardManager {
       this._updateZoneCount('myZenith', state.players?.[myPlayerId]?.zenith?.length ?? 0)
       this._updateZoneCount('oppZenith', state.players?.[opp]?.zenith?.length ?? 0)
       this._syncTargeting(state.pendingChoice, myPlayerId)
+      this._syncZoneHighlights(state.coach?.zones ?? [])
 
       if (toAnimate.length) {
         this.editor.animateShapes(toAnimate, ANIM)
@@ -540,10 +543,28 @@ export class BoardManager {
     }
   }
 
+  // With no target to pick, the only cards that glow are the ones the tutorial's
+  // coach is pointing at.
   _setAllTargeted(value) {
+    const want = (s) => value || (this._coachCards?.has(s.props.cardId) &&
+      (s.props.zone === 'hand' || s.props.zone === 'horizon'))
     const updates = this.editor.getCurrentPageShapes()
-      .filter(s => s.type === 'horizons-card' && s.props.targeted !== value)
-      .map(s => ({ id: s.id, type: 'horizons-card', props: { targeted: value } }))
+      .filter(s => s.type === 'horizons-card' && s.props.targeted !== want(s))
+      .map(s => ({ id: s.id, type: 'horizons-card', props: { targeted: want(s) } }))
+    if (updates.length) this.editor.updateShapes(updates)
+  }
+
+  /** Light up the zones the coach is talking about (keys of the layout). */
+  _syncZoneHighlights(names) {
+    const lit = new Set(names)
+    const updates = []
+    for (const name of Object.keys(this.zones)) {
+      const id = sid(`zone-${name}`)
+      const shape = this.editor.getShape(id)
+      if (shape && shape.props.highlight !== lit.has(name)) {
+        updates.push({ id, type: 'horizons-zone', props: { highlight: lit.has(name) } })
+      }
+    }
     if (updates.length) this.editor.updateShapes(updates)
   }
 

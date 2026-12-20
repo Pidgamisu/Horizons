@@ -129,7 +129,7 @@ export function BrandBackdrop({ children }) {
 
 // ── Lobby ─────────────────────────────────────────────────────────────────────
 
-export function Lobby({ onConnect, onStartTutorial }) {
+export function Lobby({ onConnect, onStartTutorial, onStartPractice }) {
   const [roomInput, setRoomInput] = useState('')
   const [mode, setMode] = useState('choose') // 'choose' | 'create' | 'join'
 
@@ -173,6 +173,11 @@ export function Lobby({ onConnect, onStartTutorial }) {
             <LobbyButton onClick={() => setMode('join')}>
               Join Game
             </LobbyButton>
+            {onStartPractice && (
+              <LobbyButton onClick={onStartPractice}>
+                Practice vs Bot
+              </LobbyButton>
+            )}
             {onStartTutorial && (
               <LobbyButton onClick={onStartTutorial}>
                 Tutorial

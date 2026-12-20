@@ -3,6 +3,7 @@ import { Tldraw, useEditor } from 'tldraw'
 import 'tldraw/tldraw.css'
 import { gameClient } from './game/client.js'
 import { TutorialClient } from './game/tutorialClient.js'
+import { PracticeClient } from './game/practiceClient.js'
 import { setClient } from './game/activeClient.js'
 import { BoardManager } from './game/BoardManager.js'
 import { CardShapeUtil } from './shapes/CardShapeUtil.jsx'
@@ -17,6 +18,7 @@ import { ZoneViewer } from './ui/ZoneViewer.jsx'
 // Face-up piles whose full contents are readable at any time (rulebook p5).
 const PILE_ZONES = new Set(['dusk', 'zenith', 'zenith-opp'])
 import { CoachOverlay } from './ui/CoachOverlay.jsx'
+import { PracticeCoach } from './ui/PracticeCoach.jsx'
 import { useIsNarrow } from './ui/useIsNarrow.js'
 import { cardName } from './data/cardImages.js'
 
@@ -268,8 +270,9 @@ export default function App() {
   const [hoveredCard, setHoveredCard] = useState(null)
   const [viewingZone, setViewingZone] = useState(null)
   const [revealedHand, setRevealedHand] = useState(null)
-  // The client the UI is driving: the networked singleton, or a scripted
-  // TutorialClient. Both share the same surface + emitted events.
+  // The client the UI is driving: the networked singleton, the scripted
+  // TutorialClient, or a PracticeClient running a bot game in the browser. All
+  // share the same surface + emitted events.
   const [client, setActiveClient] = useState(gameClient)
   const narrow = useIsNarrow()
   // 'live' | 'reconnecting' | 'lost'. The board is entirely server-driven, so a
@@ -278,6 +281,9 @@ export default function App() {
   // way to tell the difference, and every click silently does nothing.
   const [connection, setConnection] = useState('live')
   const isTutorial = client instanceof TutorialClient
+  const isPractice = client instanceof PracticeClient
+  // Tutorial and practice run in the page: no socket, so no connection banner.
+  const isLocal = !!client.isLocal
   const rootRef = useRef(null)
 
   const connect = useCallback((id) => {
@@ -289,15 +295,21 @@ export default function App() {
     setScreen('waiting')
   }, [])
 
-  const startTutorial = useCallback(() => {
-    const tut = new TutorialClient()
-    setClient(tut)        // module indirection (for the on-card Play/Energize buttons)
-    setActiveClient(tut)  // triggers re-subscribe + the start effect below
-    setRoomId('TUTORIAL')
+  // Swap in a client that runs in the page (tutorial or practice). The start
+  // effect below kicks it off once App is subscribed to it.
+  const startLocal = useCallback((local) => {
+    client.disconnect?.()
+    setClient(local)        // module indirection (for the on-card Play/Energize buttons)
+    setActiveClient(local)  // triggers re-subscribe + the start effect below
+    setRoomId(local.roomId)
+    setGameState(null)
+    setSelectedCard(null)
     setScreen('game')
-  }, [])
+  }, [client])
+  const startTutorial = useCallback(() => startLocal(new TutorialClient()), [startLocal])
+  const startPractice = useCallback(() => startLocal(new PracticeClient()), [startLocal])
 
-  const leaveTutorial = useCallback(() => {
+  const leaveLocal = useCallback(() => {
     client.disconnect()
     setClient(gameClient)
     setActiveClient(gameClient)
@@ -373,11 +385,12 @@ export default function App() {
     }
   }, [client, myPlayerId])
 
-  // Start the scripted tutorial once it's the active client. Declared after the
-  // listener effect so App (and the CoachOverlay child) are subscribed before
-  // start() synchronously emits the first beat. The `started` guard is idempotent.
+  // Start a local client (tutorial / practice) once it's the active one.
+  // Declared after the listener effect so App (and the CoachOverlay child) are
+  // subscribed before start() synchronously emits the first state. The
+  // `started` guard is idempotent.
   useEffect(() => {
-    if (client instanceof TutorialClient && !client.started) client.start()
+    if (client.isLocal && !client.started) client.start()
   }, [client])
 
   const handleCardClick = useCallback((cardCode) => {
@@ -501,7 +514,7 @@ export default function App() {
 
   if (screen === 'lobby') return (
     <>
-      <Lobby onConnect={connect} onStartTutorial={startTutorial} />
+      <Lobby onConnect={connect} onStartTutorial={startTutorial} onStartPractice={startPractice} />
     </>
   )
   // The waiting screen is also reachable with a dead socket — a drop before the
@@ -510,7 +523,7 @@ export default function App() {
   if (screen === 'waiting') return (
     <>
       <WaitingScreen roomId={roomId} />
-      {!isTutorial && connection !== 'live' && <ConnectionBanner status={connection} />}
+      {!isLocal && connection !== 'live' && <ConnectionBanner status={connection} />}
     </>
   )
 
@@ -554,7 +567,11 @@ export default function App() {
       )}
 
       {isTutorial && screen === 'game' && (
-        <CoachOverlay client={client} onExit={leaveTutorial} />
+        <CoachOverlay client={client} onExit={leaveLocal} onPractice={startPractice} />
+      )}
+
+      {isPractice && screen === 'game' && (
+        <PracticeCoach client={client} gameState={gameState} myPlayerId={myPlayerId} onExit={leaveLocal} />
       )}
 
       {screen === 'game' && (
@@ -575,7 +592,7 @@ export default function App() {
           duskCards={gameState?.zones?.dusk ?? []}
           myEnergy={myState?.energy ?? 0}
           myPlayerId={myPlayerId}
-          onRespond={(payload) => { gameClient.choose(payload); setSelectedCard(null) }}
+          onRespond={(payload) => { client.choose(payload); setSelectedCard(null) }}
         />
       )}
 
@@ -639,10 +656,12 @@ export default function App() {
         />
       )}
 
-      {!isTutorial && connection !== 'live' && <ConnectionBanner status={connection} />}
+      {!isLocal && connection !== 'live' && <ConnectionBanner status={connection} />}
 
+      {/* Toasts drop below the tutorial / practice coach box rather than onto it. */}
       <div style={{
-        position: 'absolute', top: 76, left: '50%', transform: 'translateX(-50%)',
+        position: 'absolute', top: isTutorial ? 120 : isPractice ? 60 : 76,
+        left: '50%', transform: 'translateX(-50%)',
         display: 'flex', flexDirection: 'column', gap: 6, zIndex: 400, pointerEvents: 'none'
       }}>
         {toasts.map(t => <Toast key={t.id} msg={t.msg} type={t.type} />)}

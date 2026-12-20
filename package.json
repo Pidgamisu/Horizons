@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "eslint src tests cards-sweep.mjs fuzz-games.mjs && node --test tests/game.test.js tests/server.test.js",
+    "test": "eslint src tests cards-sweep.mjs fuzz-games.mjs && node --test tests/game.test.js tests/server.test.js tests/bot.test.js",
     "lint": "eslint src tests cards-sweep.mjs fuzz-games.mjs"
   },
   "dependencies": {

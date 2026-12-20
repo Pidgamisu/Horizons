@@ -23,7 +23,7 @@ function termColour(text) {
 }
 
 // Render **bold** spans inside otherwise plain coaching text.
-function renderText(text) {
+export function renderText(text) {
   return text.split(/\*\*(.+?)\*\*/g).map((chunk, i) =>
     i % 2 === 1
       ? <strong key={i} style={{ color: termColour(chunk) }}>{chunk}</strong>
@@ -31,25 +31,45 @@ function renderText(text) {
   )
 }
 
+/** "passed", "played Delusion" — what the opponent just did, for a status chip. */
+export function describeOpponentAction({ action, cardId }) {
+  if (action === 'PASS_PRIORITY') return 'passed'
+  if (action === 'ENERGIZE_CARD') return `energized ${cardName(cardId)}`
+  if (action === 'PLAY_CARD') return `played ${cardName(cardId)}`
+  return null
+}
+
 /**
  * CoachOverlay — the instructional layer for the scripted tutorial. It listens
  * to the TutorialClient's 'beat' and 'coachNudge' events and renders the current
  * step's guidance, an optional highlighted card, and a Continue/Finish control.
+ * The cards and zones a step talks about also glow on the board itself
+ * (BoardManager reads them from the state's `coach` field).
  * The board, HUD and ActionBar render normally underneath from the same client.
  */
-export function CoachOverlay({ client, onExit }) {
+export function CoachOverlay({ client, onExit, onPractice }) {
   const [beat, setBeat] = useState(null)
   const [nudge, setNudge] = useState(null)
+  const [oppAction, setOppAction] = useState(null)
 
   useEffect(() => {
-    const onBeat = ({ detail }) => { setBeat(detail); setNudge(null) }
+    // An opponent move belongs to the beat it arrives with, so it is cleared
+    // when the next beat starts unless that beat brings its own.
+    let pendingOpp = null
+    const onOpp = ({ detail }) => { pendingOpp = describeOpponentAction(detail) }
+    const onBeat = ({ detail }) => {
+      setBeat(detail); setNudge(null)
+      setOppAction(pendingOpp); pendingOpp = null
+    }
     const onNudge = ({ detail }) => {
       setNudge(detail.message)
       setTimeout(() => setNudge(n => (n === detail.message ? null : n)), 3200)
     }
+    client.addEventListener('opponentAction', onOpp)
     client.addEventListener('beat', onBeat)
     client.addEventListener('coachNudge', onNudge)
     return () => {
+      client.removeEventListener('opponentAction', onOpp)
       client.removeEventListener('beat', onBeat)
       client.removeEventListener('coachNudge', onNudge)
     }
@@ -71,18 +91,20 @@ export function CoachOverlay({ client, onExit }) {
     }}>
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        marginBottom: 8,
+        gap: 10, marginBottom: 8,
       }}>
         <span style={{
           fontSize: 10, fontWeight: 800, letterSpacing: '0.14em',
           textTransform: 'uppercase', color: '#ff66c4',
+          display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px',
         }}>
-          Tutorial · Step {beat.index + 1} / {beat.total}
+          Lesson {beat.lesson} of {beat.lessons} · {beat.lessonTitle}
+          <StepDots step={beat.step} steps={beat.steps} />
         </span>
         <button
           onClick={onExit}
           style={{
-            background: 'none', border: 'none', cursor: 'pointer',
+            flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer',
             color: 'rgba(255,255,255,0.4)', fontSize: 11, fontWeight: 600,
             textDecoration: 'underline', textUnderlineOffset: 2,
           }}
@@ -103,9 +125,20 @@ export function CoachOverlay({ client, onExit }) {
             }}
           />
         )}
-        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'rgba(255,255,255,0.92)' }}>
-          {renderText(beat.narration)}
-        </p>
+        <div>
+          {oppAction && (
+            <div style={{
+              display: 'inline-block', marginBottom: 5, padding: '2px 8px', borderRadius: 6,
+              background: 'rgba(77,255,176,0.12)', border: '1px solid rgba(77,255,176,0.35)',
+              color: '#9fffd6', fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
+            }}>
+              Opponent {oppAction}
+            </div>
+          )}
+          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'rgba(255,255,255,0.92)' }}>
+            {renderText(beat.narration)}
+          </p>
+        </div>
       </div>
 
       {nudge && (
@@ -118,25 +151,50 @@ export function CoachOverlay({ client, onExit }) {
         </div>
       )}
 
-      {(showButton || beat.mode === 'auto') && (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12 }}>
-        {showButton && (
-          <button
-            onClick={isDone ? onExit : () => client.next()}
-            style={{
-              background: '#ff0099', color: '#fff', border: 'none',
-              borderRadius: 9, padding: '9px 20px', fontSize: 14, fontWeight: 700,
-              cursor: 'pointer', letterSpacing: '0.02em',
-            }}
-          >
-            {isDone ? 'Finish' : 'Continue'}
-          </button>
-        )}
-        {beat.mode === 'auto' && (
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>…</span>
-        )}
-      </div>
+      {showButton && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12 }}>
+          {isDone && onPractice ? (
+            <>
+              <CoachButton onClick={onPractice}>Practice vs bot</CoachButton>
+              <CoachButton onClick={onExit} secondary>Finish</CoachButton>
+            </>
+          ) : (
+            <CoachButton onClick={isDone ? onExit : () => client.next()}>
+              {isDone ? 'Finish' : (beat.button ?? 'Continue')}
+            </CoachButton>
+          )}
+        </div>
       )}
     </div>
+  )
+}
+
+function CoachButton({ onClick, secondary, children }) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        background: secondary ? 'rgba(255,255,255,0.08)' : '#ff0099',
+        color: '#fff', border: secondary ? '1px solid rgba(255,255,255,0.18)' : 'none',
+        borderRadius: 9, padding: '9px 20px', fontSize: 14, fontWeight: 700,
+        cursor: 'pointer', letterSpacing: '0.02em',
+      }}
+    >
+      {children}
+    </button>
+  )
+}
+
+// Where this step sits in its lesson: filled dots for steps done or current.
+function StepDots({ step, steps }) {
+  return (
+    <span style={{ display: 'inline-flex', gap: 3 }} aria-label={`Step ${step} of ${steps}`}>
+      {Array.from({ length: steps }, (_, i) => (
+        <span key={i} style={{
+          width: 5, height: 5, borderRadius: '50%',
+          background: i < step ? '#ff66c4' : 'rgba(255,255,255,0.18)',
+        }} />
+      ))}
+    </span>
   )
 }

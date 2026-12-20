@@ -20,41 +20,21 @@ export class ZoneShapeUtil extends BaseBoxShapeUtil {
   }
 
   component(shape) {
-    const { label, zoneType, count, w, h } = shape.props
-
-    // Single-card piles render as card-shaped slots; the deck is a stack of
-    // card backs. Everything matches the card look (rounded 8px, card aspect).
-    if (zoneType === 'deck' || zoneType === 'dusk' || zoneType === 'zenith' || zoneType === 'zenith-opp') {
-      return <PileSlot kind={zoneType} label={label} count={count} w={w} h={h} />
-    }
-
-    // Large container zones (hands, horizon) — a clean framed area with a label.
-    // Your side pink, opponent aurora-green, and the horizon the same light blue
-    // the rulebook uses for it.
-    const frame = {
-      'hand':          { border: 'rgba(255,0,153,0.30)',  fill: 'rgba(255,0,153,0.045)' },
-      'opponent-hand': { border: 'rgba(77,255,176,0.26)', fill: 'rgba(77,255,176,0.035)' },
-      'horizon':       { border: 'rgba(94,231,245,0.40)', fill: 'rgba(94,231,245,0.06)' },
-    }[zoneType] || { border: 'rgba(255,255,255,0.10)', fill: 'rgba(255,255,255,0.02)' }
-
+    const { highlight, w, h } = shape.props
+    // The tutorial's coach lights up the zone it is talking about, so "the dusk"
+    // or "your zenith" in the narration points at a place on the table.
     return (
-      <div style={{
-        width: w,
-        height: h,
-        borderRadius: 14,
-        border: `1px solid ${frame.border}`,
-        background: frame.fill,
-        padding: '6px 12px',
-        pointerEvents: 'none',
-      }}>
-        <span style={{
-          fontSize: 11,
-          color: 'rgba(255,255,255,0.35)',
-          letterSpacing: '0.1em',
-          textTransform: 'uppercase',
-        }}>
-          {label}
-        </span>
+      <div style={{ position: 'relative', width: w, height: h, pointerEvents: 'none' }}>
+        <ZoneBody {...shape.props} />
+        {highlight && (
+          <div style={{
+            position: 'absolute', inset: -6, borderRadius: 16,
+            border: '2px solid #ff66c4',
+            boxShadow: '0 0 26px rgba(255,0,153,0.55), inset 0 0 18px rgba(255,0,153,0.18)',
+            animation: 'zonePulse 1.4s ease-in-out infinite',
+            pointerEvents: 'none',
+          }} />
+        )}
       </div>
     )
   }
@@ -66,6 +46,44 @@ export class ZoneShapeUtil extends BaseBoxShapeUtil {
   canEdit() { return false }
   canBind() { return false }
   canSelect() { return false }
+}
+
+function ZoneBody({ label, zoneType, count, w, h }) {
+  // Single-card piles render as card-shaped slots; the deck is a stack of
+  // card backs. Everything matches the card look (rounded 8px, card aspect).
+  if (zoneType === 'deck' || zoneType === 'dusk' || zoneType === 'zenith' || zoneType === 'zenith-opp') {
+    return <PileSlot kind={zoneType} label={label} count={count} w={w} h={h} />
+  }
+
+  // Large container zones (hands, horizon) — a clean framed area with a label.
+  // Your side pink, opponent aurora-green, and the horizon the same light blue
+  // the rulebook uses for it.
+  const frame = {
+    'hand':          { border: 'rgba(255,0,153,0.30)',  fill: 'rgba(255,0,153,0.045)' },
+    'opponent-hand': { border: 'rgba(77,255,176,0.26)', fill: 'rgba(77,255,176,0.035)' },
+    'horizon':       { border: 'rgba(94,231,245,0.40)', fill: 'rgba(94,231,245,0.06)' },
+  }[zoneType] || { border: 'rgba(255,255,255,0.10)', fill: 'rgba(255,255,255,0.02)' }
+
+  return (
+    <div style={{
+      width: w,
+      height: h,
+      borderRadius: 14,
+      border: `1px solid ${frame.border}`,
+      background: frame.fill,
+      padding: '6px 12px',
+      pointerEvents: 'none',
+    }}>
+      <span style={{
+        fontSize: 11,
+        color: 'rgba(255,255,255,0.35)',
+        letterSpacing: '0.1em',
+        textTransform: 'uppercase',
+      }}>
+        {label}
+      </span>
+    </div>
+  )
 }
 
 // A card-sized slot, centered in the zone box. For the deck it shows a stack of

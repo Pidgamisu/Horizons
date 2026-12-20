@@ -66,7 +66,7 @@ describe('Client prompt coverage', () => {
   // surface must have a ChoicePrompt branch.
   test('every surfaceable choice type has a ChoicePrompt branch', () => {
     const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
-    const server = read('server.js');
+    const server = read('engine/session.js');
     const state = read('engine/state.js');
     const choices = read('engine/choices.js');
     const prompt = read('ui/ChoicePrompt.jsx');
