@@ -20,9 +20,9 @@ function TurnBadge({ isMyTurn, small = false }) {
   return (
     <div style={{
       display: 'inline-block',
-      fontSize: small ? 9 : 12, fontWeight: 800, letterSpacing: '0.08em',
+      fontSize: small ? 11 : 12, fontWeight: 800, letterSpacing: '0.08em',
       whiteSpace: 'nowrap',
-      padding: small ? '2px 6px' : '4px 10px', borderRadius: 6,
+      padding: small ? '4px 8px' : '4px 10px', borderRadius: 6,
       color: isMyTurn ? '#1a1200' : 'rgba(255,255,255,0.6)',
       background: isMyTurn ? TURN_COLOR : 'rgba(255,255,255,0.08)',
       boxShadow: isMyTurn ? '0 0 14px rgba(255,201,77,0.45)' : 'none',
