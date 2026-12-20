@@ -2,6 +2,7 @@ export function ActionBar({
   holdingPriority,
   myChoicePending,
   onPass,
+  passEndsTurn = false,
   narrow = false,
 }) {
   const canAct = holdingPriority && !myChoicePending
@@ -29,11 +30,13 @@ export function ActionBar({
 
       {/* Pass priority — Play/Energize now live on the cards, Concede on the panel */}
       <ActionButton
-        label="Pass"
-        shortcut="Space"
+        label={passEndsTurn ? 'End Turn' : 'Pass'}
+        // No keyboard on a phone, and the wider "End Turn" label needs the room
+        // or it runs over the Quit button beside it.
+        shortcut={narrow ? undefined : 'Space'}
         onClick={onPass}
         disabled={!canAct}
-        variant={canAct ? 'pass' : 'ghost'}
+        variant={!canAct ? 'ghost' : passEndsTurn ? 'endTurn' : 'pass'}
       />
 
       {/* Status indicator */}
@@ -76,6 +79,7 @@ function ActionButton({ label, shortcut, onClick, disabled, variant = 'secondary
     primary:   { bg: '#ff0099', hover: '#ff33ad', text: '#fff' },
     secondary: { bg: 'rgba(255,255,255,0.08)', hover: 'rgba(255,255,255,0.14)', text: 'rgba(255,255,255,0.8)' },
     pass:      { bg: 'rgba(76,175,80,0.2)', hover: 'rgba(76,175,80,0.35)', text: '#81c784' },
+    endTurn:   { bg: 'rgba(255,201,77,0.18)', hover: 'rgba(255,201,77,0.32)', text: '#ffc94d' },
     ghost:     { bg: 'transparent', hover: 'rgba(255,255,255,0.05)', text: 'rgba(255,255,255,0.2)' },
     danger:    { bg: 'transparent', hover: 'rgba(244,67,54,0.1)', text: 'rgba(255,100,100,0.5)' },
   }

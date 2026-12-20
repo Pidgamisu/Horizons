@@ -492,6 +492,10 @@ export default function App() {
   const oppState = gameState?.players?.[oppSlot]
   const holdingPriority = gameState?.activePlayer === myPlayerId
   const isMyTurn = gameState?.turn === myPlayerId
+  // Mirrors passPriority in the engine: a pass over an empty horizon ends the
+  // turn, but only for the turn player — anyone else just hands priority back.
+  const passEndsTurn = holdingPriority && isMyTurn &&
+    (gameState?.zones?.horizon?.length ?? 0) === 0
   const pendingChoice = gameState?.pendingChoice ?? null
   const myChoicePending = pendingChoice?.player === myPlayerId
 
@@ -543,6 +547,7 @@ export default function App() {
           isMyTurn={isMyTurn}
           holdingPriority={holdingPriority}
           turnNumber={gameState.turnNumber}
+          passEndsTurn={passEndsTurn}
           onConcede={isTutorial ? undefined : handleConcede}
           narrow={narrow}
         />
@@ -557,6 +562,7 @@ export default function App() {
           holdingPriority={holdingPriority}
           myChoicePending={myChoicePending}
           onPass={handlePass}
+          passEndsTurn={passEndsTurn}
           narrow={narrow}
         />
       )}

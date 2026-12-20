@@ -133,7 +133,7 @@ function Stat({ value, label, color }) {
   )
 }
 
-export function HUD({ myState, oppState, isMyTurn, holdingPriority, turnNumber, onConcede, narrow = false }) {
+export function HUD({ myState, oppState, isMyTurn, holdingPriority, turnNumber, passEndsTurn = false, onConcede, narrow = false }) {
   // On a phone the board fills the screen and BoardManager reserves a band at
   // the top and bottom for exactly these two bars. They run the full width
   // rather than sitting in corners, which is what made them overlap each other
@@ -200,7 +200,7 @@ export function HUD({ myState, oppState, isMyTurn, holdingPriority, turnNumber, 
           {turnNumber ?? 1}
         </div>
         <div style={{ margin: '5px 0 4px' }}><TurnBadge isMyTurn={isMyTurn} /></div>
-        <div style={{ fontSize: 10, marginTop: 3, opacity: 0.4 }}>SPACE to pass</div>
+        <div style={{ fontSize: 10, marginTop: 3, opacity: 0.4 }}>SPACE to {passEndsTurn ? 'end turn' : 'pass'}</div>
       </div>
 
       {/* You — bottom left, beside the action bar */}
