@@ -1,4 +1,59 @@
+// Gold marks whose TURN it is; pink (below) marks who holds PRIORITY. They are
+// different things — you can hold priority on the opponent's turn — so they
+// get different colours rather than one highlight doing both jobs.
+const TURN_COLOR = '#ffc94d'
 
+const HUD_KEYFRAMES = `
+  @keyframes priorityPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+  @keyframes turnAnnounce {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.85); }
+    15%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    70%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.04); }
+  }
+`
+
+function TurnBadge({ isMyTurn, small = false }) {
+  return (
+    <div style={{
+      display: 'inline-block',
+      fontSize: small ? 9 : 12, fontWeight: 800, letterSpacing: '0.08em',
+      whiteSpace: 'nowrap',
+      padding: small ? '2px 6px' : '4px 10px', borderRadius: 6,
+      color: isMyTurn ? '#1a1200' : 'rgba(255,255,255,0.6)',
+      background: isMyTurn ? TURN_COLOR : 'rgba(255,255,255,0.08)',
+      boxShadow: isMyTurn ? '0 0 14px rgba(255,201,77,0.45)' : 'none',
+      transition: 'all 0.25s',
+    }}>
+      {isMyTurn ? 'YOUR TURN' : (small ? 'THEIR TURN' : "OPPONENT'S TURN")}
+    </div>
+  )
+}
+
+// Flashes across the middle of the board each time the turn changes hands.
+// Keyed on the turn number so it remounts — and so replays — every turn.
+function TurnAnnouncement({ isMyTurn, turnNumber, narrow }) {
+  return (
+    <div key={turnNumber} style={{
+      position: 'absolute', top: '42%', left: '50%',
+      transform: 'translate(-50%, -50%)', opacity: 0,
+      animation: 'turnAnnounce 1.8s ease-out forwards',
+      pointerEvents: 'none', zIndex: 150,
+      padding: narrow ? '10px 22px' : '14px 36px', borderRadius: 14,
+      background: 'rgba(10,10,20,0.88)',
+      border: `1px solid ${isMyTurn ? TURN_COLOR : 'rgba(255,255,255,0.15)'}`,
+      boxShadow: isMyTurn ? '0 0 40px rgba(255,201,77,0.3)' : 'none',
+      color: isMyTurn ? TURN_COLOR : 'rgba(255,255,255,0.75)',
+      fontSize: narrow ? 20 : 30, fontWeight: 800, letterSpacing: '0.08em',
+      textTransform: 'uppercase', whiteSpace: 'nowrap',
+    }}>
+      {isMyTurn ? 'Your turn' : "Opponent's turn"}
+    </div>
+  )
+}
 
 function PlayerPanel({ label, state, holdingPriority, isMyTurn, align = 'left', onConcede, compact = false }) {
   const isRight = align === 'right'
@@ -14,6 +69,7 @@ function PlayerPanel({ label, state, holdingPriority, isMyTurn, align = 'left', 
       background: holdingPriority ? 'rgba(255,0,153,0.12)' : 'rgba(255,255,255,0.04)',
       borderRadius: 10,
       border: `1px solid ${holdingPriority ? 'rgba(255,0,153,0.4)' : 'rgba(255,255,255,0.06)'}`,
+      boxShadow: isMyTurn ? `inset 3px 0 0 ${TURN_COLOR}` : 'none',
       transition: 'all 0.25s',
       // A fixed 290 is wider than half a phone, which is what made the bottom
       // panel sit under the Pass button.
@@ -25,7 +81,7 @@ function PlayerPanel({ label, state, holdingPriority, isMyTurn, align = 'left', 
         <div style={{ display: 'flex', alignItems: 'center', gap: 7,
                       flexDirection: isRight ? 'row-reverse' : 'row' }}>
           <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.1em',
-                         textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)' }}>
+                         textTransform: 'uppercase', color: isMyTurn ? TURN_COLOR : 'rgba(255,255,255,0.35)' }}>
             {label}
           </span>
           {holdingPriority && (
@@ -85,6 +141,8 @@ export function HUD({ myState, oppState, isMyTurn, holdingPriority, turnNumber, 
   if (narrow) {
     return (
       <>
+        <style>{HUD_KEYFRAMES}</style>
+        <TurnAnnouncement isMyTurn={isMyTurn} turnNumber={turnNumber} narrow />
         <div style={{
           position: 'absolute', top: 6, left: 8, right: 52,
           pointerEvents: 'none', zIndex: 100,
@@ -96,12 +154,14 @@ export function HUD({ myState, oppState, isMyTurn, holdingPriority, turnNumber, 
           </div>
           <div style={{
             flexShrink: 0, textAlign: 'center', color: 'rgba(255,255,255,0.5)',
-            fontSize: 15, fontWeight: 800, lineHeight: 1,
-            padding: '6px 9px', borderRadius: 8,
-            border: '1px solid rgba(255,255,255,0.08)',
+            fontSize: 10, fontWeight: 800, lineHeight: 1,
+            padding: '5px 7px', borderRadius: 8,
+            border: `1px solid ${isMyTurn ? 'rgba(255,201,77,0.45)' : 'rgba(255,255,255,0.08)'}`,
           }}>
-            <div style={{ fontSize: 8, letterSpacing: '0.1em', opacity: 0.6 }}>TURN</div>
-            {turnNumber ?? 1}
+            <div style={{ letterSpacing: '0.1em', opacity: 0.6, marginBottom: 4 }}>
+              TURN {turnNumber ?? 1}
+            </div>
+            <TurnBadge isMyTurn={isMyTurn} small />
           </div>
         </div>
 
@@ -119,12 +179,8 @@ export function HUD({ myState, oppState, isMyTurn, holdingPriority, turnNumber, 
 
   return (
     <>
-      <style>{`
-        @keyframes priorityPulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.6; }
-        }
-      `}</style>
+      <style>{HUD_KEYFRAMES}</style>
+      <TurnAnnouncement isMyTurn={isMyTurn} turnNumber={turnNumber} />
       {/* Opponent — top left */}
       <div style={{
         position: 'absolute', top: 14, left: 16,
@@ -136,13 +192,14 @@ export function HUD({ myState, oppState, isMyTurn, holdingPriority, turnNumber, 
       {/* Turn indicator — top right corner */}
       <div style={{
         position: 'absolute', top: 12, right: 16,
-        textAlign: 'center', color: 'rgba(255,255,255,0.25)', fontSize: 12,
+        textAlign: 'right', color: 'rgba(255,255,255,0.25)', fontSize: 12,
         pointerEvents: 'none', zIndex: 100,
       }}>
         <div style={{ fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase' }}>Turn</div>
         <div style={{ fontSize: 24, fontWeight: 800, color: 'rgba(255,255,255,0.55)', lineHeight: 1.1 }}>
           {turnNumber ?? 1}
         </div>
+        <div style={{ margin: '5px 0 4px' }}><TurnBadge isMyTurn={isMyTurn} /></div>
         <div style={{ fontSize: 10, marginTop: 3, opacity: 0.4 }}>SPACE to pass</div>
       </div>
 
