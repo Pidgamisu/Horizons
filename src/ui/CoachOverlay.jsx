@@ -84,7 +84,7 @@ export function CoachOverlay({ client, onExit, onPractice }) {
     <div style={{
       position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)',
       width: 'min(560px, calc(100vw - 32px))', zIndex: 300, pointerEvents: 'all',
-      background: 'rgba(14,14,28,0.94)', backdropFilter: 'blur(12px)',
+      background: 'rgba(8,10,20,0.55)', backdropFilter: 'blur(16px) saturate(140%)',
       border: '1px solid rgba(255,0,153,0.35)', borderRadius: 14,
       boxShadow: '0 16px 50px rgba(0,0,0,0.55)',
       padding: '14px 18px', color: '#fff',

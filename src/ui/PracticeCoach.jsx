@@ -87,7 +87,7 @@ export function PracticeCoach({ client, gameState, myPlayerId, onExit }) {
     <div style={{
       position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)',
       width: 'min(520px, calc(100vw - 32px))', zIndex: 300, pointerEvents: 'all',
-      background: 'rgba(14,14,28,0.92)', backdropFilter: 'blur(12px)',
+      background: 'rgba(8,10,20,0.5)', backdropFilter: 'blur(16px) saturate(140%)',
       border: '1px solid rgba(255,0,153,0.3)', borderRadius: 12,
       boxShadow: '0 12px 40px rgba(0,0,0,0.5)',
       padding: '10px 14px', color: '#fff',

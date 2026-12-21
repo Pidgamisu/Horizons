@@ -55,34 +55,65 @@ function ZoneBody({ label, zoneType, count, w, h }) {
     return <PileSlot kind={zoneType} label={label} count={count} w={w} h={h} />
   }
 
-  // Large container zones (hands, horizon) — a clean framed area with a label.
-  // Your side pink, opponent aurora-green, and the horizon the same light blue
-  // the rulebook uses for it.
-  const frame = {
-    'hand':          { border: 'rgba(255,0,153,0.30)',  fill: 'rgba(255,0,153,0.045)' },
-    'opponent-hand': { border: 'rgba(77,255,176,0.26)', fill: 'rgba(77,255,176,0.035)' },
-    'horizon':       { border: 'rgba(94,231,245,0.40)', fill: 'rgba(94,231,245,0.06)' },
-  }[zoneType] || { border: 'rgba(255,255,255,0.10)', fill: 'rgba(255,255,255,0.02)' }
+  // Large container zones (hands, horizon). No hard frame: each is a wash of
+  // light that fades out toward its edges, so the board reads as places in the
+  // sky rather than boxes on a table. Your side pink, the opponent's
+  // aurora-green, and the horizon itself a pale line of light across the middle.
+  if (zoneType === 'horizon') return <HorizonBand label={label} w={w} h={h} />
+
+  const glow = {
+    'hand':          'rgba(255,0,153,0.14)',
+    'opponent-hand': 'rgba(77,255,176,0.10)',
+  }[zoneType] || 'rgba(255,255,255,0.05)'
 
   return (
     <div style={{
-      width: w,
-      height: h,
-      borderRadius: 14,
-      border: `1px solid ${frame.border}`,
-      background: frame.fill,
-      padding: '6px 12px',
-      pointerEvents: 'none',
+      position: 'relative', width: w, height: h,
+      padding: '6px 14px', pointerEvents: 'none',
     }}>
-      <span style={{
-        fontSize: 11,
-        color: 'rgba(255,255,255,0.35)',
-        letterSpacing: '0.1em',
-        textTransform: 'uppercase',
-      }}>
-        {label}
-      </span>
+      <div style={{
+        position: 'absolute', inset: 0,
+        background: `radial-gradient(ellipse closest-side at 50% 50%, ${glow} 0%, ${glow} 55%, rgba(0,0,0,0) 100%)`,
+      }} />
+      <ZoneLabel>{label}</ZoneLabel>
     </div>
+  )
+}
+
+// The horizon: two hairlines of light, brightest in the middle and fading to
+// nothing at either end, with a faint glow between them where cards rise.
+function HorizonBand({ label, w, h }) {
+  const line = (edge) => ({
+    position: 'absolute', left: 0, right: 0, [edge]: 0, height: 1,
+    background: 'linear-gradient(90deg, rgba(236,228,190,0) 0%, rgba(236,228,190,0.55) 30%, ' +
+      'rgba(255,248,220,0.8) 50%, rgba(236,228,190,0.55) 70%, rgba(236,228,190,0) 100%)',
+    boxShadow: '0 0 12px rgba(236,228,190,0.35)',
+  })
+  return (
+    <div style={{ position: 'relative', width: w, height: h, padding: '8px 14px', pointerEvents: 'none' }}>
+      <div style={{
+        position: 'absolute', inset: 0,
+        background: 'radial-gradient(ellipse closest-side at 50% 50%, rgba(236,228,190,0.10) 0%, rgba(236,228,190,0.04) 60%, rgba(0,0,0,0) 100%)',
+      }} />
+      <div style={line('top')} />
+      <div style={line('bottom')} />
+      <ZoneLabel>{label}</ZoneLabel>
+    </div>
+  )
+}
+
+function ZoneLabel({ children }) {
+  return (
+    <span style={{
+      position: 'relative',
+      fontSize: 11,
+      color: 'rgba(255,255,255,0.4)',
+      letterSpacing: '0.18em',
+      textTransform: 'uppercase',
+      textShadow: '0 0 8px rgba(0,0,0,0.6)',
+    }}>
+      {children}
+    </span>
   )
 }
 
@@ -96,10 +127,10 @@ function PileSlot({ kind, label, count, w, h }) {
   const depth = isDeck ? Math.min(3, Math.max(0, n - 1)) : 0
 
   const tint = {
-    deck:          'rgba(255,0,153,0.05)',
-    dusk:          'rgba(255,153,77,0.07)',
-    'zenith':      'rgba(154,255,77,0.08)',
-    'zenith-opp':  'rgba(154,255,77,0.05)',
+    deck:          'rgba(255,0,153,0.10)',
+    dusk:          'rgba(255,153,77,0.16)',
+    'zenith':      'rgba(154,255,77,0.16)',
+    'zenith-opp':  'rgba(154,255,77,0.10)',
   }[kind] || 'rgba(255,255,255,0.04)'
 
   const stroke = {
@@ -136,8 +167,9 @@ function PileSlot({ kind, label, count, w, h }) {
           position: 'absolute', inset: 0,
           borderRadius: 8, overflow: 'hidden',
           border: `1px solid ${stroke}`,
-          background: tint,
-          boxShadow: hasCards ? '0 4px 14px rgba(0,0,0,0.5)' : 'none',
+          background: `radial-gradient(ellipse at 50% 50%, ${tint} 0%, rgba(0,0,0,0) 100%)`,
+          boxShadow: hasCards ? '0 6px 20px rgba(0,0,0,0.45)' : `0 0 18px ${tint}, inset 0 0 14px ${tint}`,
+          backdropFilter: 'blur(2px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           {isDeck && hasCards ? (
@@ -167,8 +199,9 @@ function PileSlot({ kind, label, count, w, h }) {
           bottom: (h - CH) / 2 + 6,
           left: '50%', transform: 'translateX(-50%)',
           fontSize: 12, fontWeight: 800, color: '#fff',
-          background: 'rgba(0,0,0,0.72)',
-          border: '1px solid rgba(255,255,255,0.15)',
+          background: 'rgba(6,8,16,0.45)',
+          backdropFilter: 'blur(6px)',
+          border: '1px solid rgba(255,255,255,0.12)',
           borderRadius: 10, padding: '2px 9px',
           letterSpacing: '0.04em',
         }}>

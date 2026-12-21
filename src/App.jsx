@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { Tldraw, useEditor } from 'tldraw'
+import { AuroraBackground } from './ui/AuroraBackground.jsx'
 import 'tldraw/tldraw.css'
 import { gameClient } from './game/client.js'
 import { TutorialClient } from './game/tutorialClient.js'
@@ -539,7 +540,7 @@ export default function App() {
           // card, so holding a card popped up an editor menu (Edit / Copy as /
           // Export as) over the board. Players never author shapes here, so the
           // menu has nothing useful to offer either.
-          components={{ Background: DarkBackground, ContextMenu: null }}
+          components={{ Background: AuroraBackground, ContextMenu: null }}
         >
           <GameCanvas
             gameState={gameState}
@@ -705,13 +706,6 @@ function ConnectionBanner({ status }) {
       )}
     </div>
   )
-}
-
-function DarkBackground() {
-  return <div style={{
-    position: 'absolute', inset: 0,
-    background: 'radial-gradient(ellipse at 50% 50%, #0e0e1f 0%, #07070f 100%)'
-  }} />
 }
 
 function WaitingScreen({ roomId }) {

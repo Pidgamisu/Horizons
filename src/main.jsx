@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
+import { AURORA_KEYFRAMES } from './ui/AuroraBackground.jsx'
 
 // Global styles
 const style = document.createElement('style')
@@ -24,6 +25,7 @@ style.textContent = `
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
 `
+style.textContent += AURORA_KEYFRAMES
 document.head.appendChild(style)
 
 ReactDOM.createRoot(document.getElementById('root')).render(
