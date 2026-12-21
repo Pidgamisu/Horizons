@@ -45,9 +45,9 @@ function MiniCard({ cardId, selected, targeted, onClick, label, owner }) {
         overflow: 'hidden',
         cursor: onClick ? 'pointer' : 'default',
         flexShrink: 0,
-        boxShadow: selected ? '0 0 12px rgba(255,0,153,0.5)' : 'none',
+        boxShadow: selected ? '0 0 20px rgba(255,0,153,0.55)' : targeted ? '0 0 16px rgba(0,229,255,0.45)' : '0 4px 14px rgba(0,0,0,0.3)',
         transition: 'all 0.15s',
-        background: '#1a1a2e',
+        background: 'rgba(18,18,42,0.6)',
         position: 'relative',
       }}
     >
@@ -66,7 +66,7 @@ function MiniCard({ cardId, selected, targeted, onClick, label, owner }) {
       {owner && (
         <div style={{
           position: 'absolute', top: 0, left: 0, right: 0,
-          background: owner === 'mine' ? '#ff4fb0' : '#4dffb0',
+          background: owner === 'mine' ? 'rgba(255,79,176,0.85)' : 'rgba(77,255,176,0.85)',
           color: '#12122a', fontSize: 9, fontWeight: 800,
           textAlign: 'center', padding: '2px 0', letterSpacing: '0.06em',
         }}>
@@ -76,7 +76,7 @@ function MiniCard({ cardId, selected, targeted, onClick, label, owner }) {
       {label && (
         <div style={{
           position: 'absolute', bottom: 0, left: 0, right: 0,
-          background: 'rgba(0,0,0,0.7)', fontSize: 9, color: '#fff',
+          background: 'rgba(6,8,16,0.55)', backdropFilter: 'blur(6px)', fontSize: 9, color: '#fff',
           textAlign: 'center', padding: '2px 0', letterSpacing: '0.04em',
         }}>
           {label}
@@ -489,15 +489,16 @@ export function ChoicePrompt({ choice, myHand, horizonCards, duskCards, myEnergy
       bottom: 90,
       left: '50%',
       transform: 'translateX(-50%)',
-      background: 'rgba(10,10,22,0.96)',
-      backdropFilter: 'blur(16px)',
-      border: '1px solid rgba(255,0,153,0.3)',
-      borderRadius: 14,
+      background: 'linear-gradient(180deg, rgba(14,16,28,0.72) 0%, rgba(8,10,20,0.62) 100%)',
+      backdropFilter: 'blur(18px) saturate(150%)',
+      WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+      border: '1px solid rgba(255,255,255,0.09)',
+      borderRadius: 18,
       padding: '18px 22px',
       zIndex: 200,
       maxWidth: 600,
       width: 'calc(100vw - 40px)',
-      boxShadow: '0 8px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,0,153,0.1)',
+      boxShadow: '0 12px 48px rgba(0,0,0,0.45), 0 0 40px rgba(255,0,153,0.08), inset 0 1px 0 rgba(255,255,255,0.06)',
       pointerEvents: 'all',
     }}>
       {/* Header */}
@@ -586,8 +587,8 @@ function btnStyle(variant) {
     transition: 'all 0.15s',
     letterSpacing: '0.02em',
   }
-  if (variant === 'primary') return { ...base, background: '#ff0099', color: '#fff' }
-  if (variant === 'ghost') return { ...base, background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.6)' }
-  if (variant === 'disabled') return { ...base, background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.2)' }
+  if (variant === 'primary') return { ...base, background: '#ff0099', color: '#fff', boxShadow: '0 0 18px rgba(255,0,153,0.4)' }
+  if (variant === 'ghost') return { ...base, background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.7)', border: '1px solid rgba(255,255,255,0.1)' }
+  if (variant === 'disabled') return { ...base, background: 'rgba(255,255,255,0.03)', color: 'rgba(255,255,255,0.25)', border: '1px solid rgba(255,255,255,0.05)' }
   return base
 }

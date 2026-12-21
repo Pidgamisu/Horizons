@@ -26,8 +26,9 @@ export function ZoneViewer({ title, cardIds, onClose, badgeTop = true, onPlayCar
       style={{
         position: 'absolute',
         inset: 0,
-        background: 'rgba(0,0,0,0.55)',
-        backdropFilter: 'blur(4px)',
+        background: 'rgba(4,6,12,0.3)',
+        backdropFilter: 'blur(8px)',
+        WebkitBackdropFilter: 'blur(8px)',
         zIndex: 300,
         display: 'flex',
         alignItems: 'center',
@@ -38,13 +39,15 @@ export function ZoneViewer({ title, cardIds, onClose, badgeTop = true, onPlayCar
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: 'rgba(10,10,22,0.97)',
-          border: '1px solid rgba(255,0,153,0.3)',
-          borderRadius: 14,
+          background: 'linear-gradient(180deg, rgba(14,16,28,0.72) 0%, rgba(8,10,20,0.62) 100%)',
+          backdropFilter: 'blur(18px) saturate(150%)',
+          WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+          border: '1px solid rgba(255,255,255,0.09)',
+          borderRadius: 18,
           padding: '18px 22px',
           maxWidth: '82vw',
           maxHeight: '82vh',
-          boxShadow: '0 8px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,0,153,0.1)',
+          boxShadow: '0 12px 48px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06)',
           display: 'flex',
           flexDirection: 'column',
         }}
@@ -87,8 +90,9 @@ export function ZoneViewer({ title, cardIds, onClose, badgeTop = true, onPlayCar
                   height: CARD_H,
                   borderRadius: 8,
                   overflow: 'hidden',
-                  border: badgeTop && i === 0 ? '2px solid rgba(255,0,153,0.6)' : '1px solid rgba(255,255,255,0.12)',
-                  background: '#1a1a2e',
+                  border: badgeTop && i === 0 ? '2px solid rgba(255,0,153,0.6)' : '1px solid rgba(255,255,255,0.14)',
+                  boxShadow: badgeTop && i === 0 ? '0 0 18px rgba(255,0,153,0.45)' : '0 4px 14px rgba(0,0,0,0.3)',
+                  background: 'rgba(18,18,42,0.6)',
                   flexShrink: 0,
                   position: 'relative',
                 }}
@@ -115,6 +119,7 @@ export function ZoneViewer({ title, cardIds, onClose, badgeTop = true, onPlayCar
                       position: 'absolute', bottom: 6, left: '50%', transform: 'translateX(-50%)',
                       border: 'none', borderRadius: 6, padding: '4px 12px', fontSize: 11, fontWeight: 700,
                       background: '#ff0099', color: '#fff', cursor: 'pointer', letterSpacing: '0.02em',
+                      boxShadow: '0 0 14px rgba(255,0,153,0.5)',
                     }}
                   >
                     Play
@@ -143,6 +148,7 @@ const closeBtnStyle = {
   fontWeight: 700,
   cursor: 'pointer',
   background: 'rgba(255,255,255,0.06)',
+  border: '1px solid rgba(255,255,255,0.1)',
   color: 'rgba(255,255,255,0.6)',
   lineHeight: 1,
 }

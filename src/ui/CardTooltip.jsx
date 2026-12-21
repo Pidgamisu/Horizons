@@ -68,8 +68,8 @@ export function CardTooltip({ cardId, rect }) {
       // Matches the card shape's own backing, so art with any transparency in
       // it doesn't show the board through the zoom.
       background: '#12122a',
-      border: '1px solid rgba(255,255,255,0.18)',
-      boxShadow: '0 18px 60px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,0,153,0.18)',
+      border: '1px solid rgba(255,255,255,0.2)',
+      boxShadow: '0 20px 60px rgba(0,0,0,0.55), 0 0 36px rgba(236,228,190,0.16)',
       zIndex: 350,
       pointerEvents: 'none',
       animation: 'horizons-card-zoom 0.12s ease-out',

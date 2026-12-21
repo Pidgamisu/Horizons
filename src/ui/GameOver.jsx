@@ -255,10 +255,10 @@ export function Toast({ msg, type = 'info' }) {
   }, [])
 
   const bg = {
-    info:    'rgba(255,0,153,0.9)',
-    error:   'rgba(220,53,69,0.9)',
-    warning: 'rgba(255,152,0,0.9)',
-  }[type] ?? 'rgba(255,0,153,0.9)'
+    info:    'rgba(255,0,153,0.55)',
+    error:   'rgba(220,53,69,0.6)',
+    warning: 'rgba(255,152,0,0.55)',
+  }[type] ?? 'rgba(255,0,153,0.55)'
 
   return (
     <div style={{
@@ -268,14 +268,18 @@ export function Toast({ msg, type = 'info' }) {
       opacity: visible ? 1 : 0,
       transition: 'all 0.3s',
       background: bg,
+      backdropFilter: 'blur(14px) saturate(150%)',
+      WebkitBackdropFilter: 'blur(14px) saturate(150%)',
+      border: '1px solid rgba(255,255,255,0.16)',
+      textShadow: '0 1px 6px rgba(0,0,0,0.35)',
       color: '#fff',
       padding: '9px 18px',
-      borderRadius: 8,
+      borderRadius: 12,
       fontSize: 13, fontWeight: 600,
       zIndex: 400,
       pointerEvents: 'none',
       whiteSpace: 'nowrap',
-      boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
+      boxShadow: '0 8px 28px rgba(0,0,0,0.3)',
     }}>
       {msg}
     </div>

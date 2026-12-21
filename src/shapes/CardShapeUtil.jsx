@@ -43,12 +43,13 @@ export class CardShapeUtil extends BaseBoxShapeUtil {
       // On the horizon a card belongs to someone, and which someone decides
       // whether you may respond to it and whose card you are about to lose.
       : onHorizon ? `2px solid ${OWNER.line}`
-      : '1px solid rgba(255,255,255,0.10)'
+      : '1px solid rgba(255,255,255,0.14)'
 
-    const glow = targeted ? '0 0 14px rgba(0,229,255,0.55)'
-      : selected ? '0 0 12px rgba(255,0,153,0.6)'
-      : onHorizon ? `0 4px 16px rgba(0,0,0,0.5), 0 0 10px ${OWNER.glow}`
-      : 'none'
+    const glow = targeted ? '0 0 22px rgba(0,229,255,0.6), 0 0 4px rgba(0,229,255,0.8)'
+      : selected ? '0 0 26px rgba(255,0,153,0.6), 0 0 4px rgba(255,0,153,0.8)'
+      : onHorizon ? `0 6px 22px rgba(0,0,0,0.4), 0 0 18px ${OWNER.glow}`
+      // Resting cards float a little: a soft shadow under, a faint light around.
+      : '0 6px 18px rgba(0,0,0,0.35), 0 0 10px rgba(236,228,190,0.08)'
 
     // Clicks are resolved by the editor (see App.jsx via editor.getShapeAtPoint),
     // so the card content is presentational and lets pointer events fall through
@@ -58,7 +59,7 @@ export class CardShapeUtil extends BaseBoxShapeUtil {
         style={{
         width: w,
         height: h,
-        borderRadius: 8,
+        borderRadius: 9,
         border,
         opacity: dimmed ? 0.4 : 1,
         boxShadow: glow,
@@ -93,8 +94,9 @@ export class CardShapeUtil extends BaseBoxShapeUtil {
             // Play/Energize buttons, so it needs to be oversized on a phone.
             fontSize: chunky ? 22 : 12,
             fontWeight: 800, color: '#fff',
-            background: 'rgba(0,0,0,0.78)',
-            border: '1px solid rgba(255,255,255,0.18)',
+            background: 'rgba(6,8,16,0.5)',
+            backdropFilter: 'blur(6px)',
+            border: '1px solid rgba(255,255,255,0.14)',
             borderRadius: 10,
             padding: chunky ? '4px 14px' : '2px 9px',
             letterSpacing: '0.04em',
@@ -118,7 +120,9 @@ export class CardShapeUtil extends BaseBoxShapeUtil {
         {onHorizon && horizonIndex !== null && (
           <div style={{
             position: 'absolute', top: 4, right: 4,
-            background: horizonIsTop ? '#ff0099' : 'rgba(0,0,0,0.65)',
+            background: horizonIsTop ? '#ff0099' : 'rgba(6,8,16,0.5)',
+            backdropFilter: 'blur(6px)',
+            boxShadow: horizonIsTop ? '0 0 10px rgba(255,0,153,0.6)' : 'none',
             color: horizonIsTop ? '#fff' : 'rgba(255,255,255,0.55)',
             fontSize: 9, fontWeight: 800,
             padding: '2px 5px', borderRadius: 4,
@@ -137,7 +141,7 @@ export class CardShapeUtil extends BaseBoxShapeUtil {
             position: 'absolute', left: 0, right: 0, bottom: 0,
             display: 'flex', flexDirection: 'column', gap: 6,
             padding: 8,
-            background: 'linear-gradient(to top, rgba(7,7,15,0.92) 60%, rgba(7,7,15,0))',
+            background: 'linear-gradient(to top, rgba(7,8,16,0.8) 45%, rgba(7,8,16,0))',
             pointerEvents: 'none',
           }}>
             {/* While energizeOnly, the hand is open purely to fund an owed payment —
@@ -146,7 +150,7 @@ export class CardShapeUtil extends BaseBoxShapeUtil {
               <CardActionButton label="Play" bg="#ff0099" chunky={chunky}
                 onClick={() => getClient().playCard(cardId)} />
             )}
-            <CardActionButton label="Energize" sub="+3" bg={energizeOnly ? '#ff0099' : 'rgba(255,255,255,0.16)'} chunky={chunky}
+            <CardActionButton label="Energize" sub="+3" bg={energizeOnly ? '#ff0099' : 'rgba(255,255,255,0.14)'} chunky={chunky}
               onClick={() => getClient().energizeCard(cardId)} />
           </div>
         )}
@@ -172,7 +176,9 @@ function CardActionButton({ label, sub, bg, onClick, chunky = false }) {
         pointerEvents: 'all',
         width: '100%',
         background: bg, color: '#fff',
-        border: 'none', borderRadius: 6,
+        border: '1px solid rgba(255,255,255,0.14)', borderRadius: 7,
+        backdropFilter: 'blur(8px)',
+        boxShadow: bg === '#ff0099' ? '0 0 14px rgba(255,0,153,0.45)' : 'none',
         // These are drawn in board units and shrunk by the camera, so on a
         // phone they have to be oversized here to end up thumb-sized on screen.
         // The padding is what makes the thumb target, so the text can be sized
